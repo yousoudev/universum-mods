@@ -1,0 +1,5 @@
+.scratch/
+dist/
+bin/
+obj/
+*.user
