@@ -6,6 +6,7 @@ Building Upgrade Manager puts a counter beside Discovery Points whenever the cur
 
 - Select a building's name, thumbnail or row to fly to it. The window stays open. Select **Upgrade** to request its next stage.
 - **Upgrade All** takes a snapshot of the list. Requests are processed in groups of up to eight per frame. Each building must still be on the same planet, in the settlement and eligible for the same stage.
+- The counter stays visible during **Construction completed** notifications. If a building's data is temporarily unavailable, the manager keeps its last known entry and skips that building in any upgrade request until it can verify eligibility again.
 - Orange material quantities indicate a shortage in the current settlement. Hover over a material icon for its name, stock and required quantity. The game can schedule deliveries while materials are scarce.
 - If taking a building offline could cause a water or electricity shortage, select **Continue** to accept the warning for the remaining requests in that batch. **Cancel** or closing the window stops the outstanding requests. The game retains any requests it already accepted.
 - The counter moves out of the way of open building and construction menus. It returns beside Discovery Points when space becomes available. At zero it disappears. An open window shows **All buildings are up to date!**.
@@ -40,6 +41,8 @@ The manager reads the active planet's settlement registry. It uses the game's ma
 The game controls ordinary house upgrades and the Evolution Tower's progression. They have no manual upgrade button in the native building panel. Multipart buildings use their length-dependent cost sheet. The manager follows the active settlement HUD and suspends during full-screen or alien-planet interfaces. The player-facing commands are in English. Building and resource names use the game's assets and localization.
 
 ## Verification
+
+In version 1.0.1, the counter stayed at 24 throughout a **Construction completed** notification in a test copy of an existing save. A manual upgrade requested just after clicking **Upgrade All** was skipped by the batch. The game accepted the 23 remaining requests.
 
 An existing save with 242 registered buildings produced 24 eligible buildings. The HUD count matched the native eligibility check and every material total matched the native upgrade-cost calculation. Testing covered pointer targets, scrolling, camera travel to the selected building, individual requests, repeated **Upgrade All** clicks, the empty state, and the counter's return after cancelling a queued upgrade in the game. The counter moved when covered by the native building list or construction menu and returned when the building list closed.
 

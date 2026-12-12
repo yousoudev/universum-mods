@@ -36,10 +36,21 @@ namespace UniversumMods.BuildingUpgrades
             }
         }
 
-        internal static bool Eligible(BuildingActor building, PlanetActor planet) =>
-            building != null && planet != null && building.Planet == planet && !building.isExileBuilding &&
-            building.IsAlive && !building.IsDestroyed && building.Config &&
-            building.GetBuildingType() != BuildingConfig.Data.Type.EvolutionTower && building.IsBuildingReadyForUpgrade();
+        // A missing result keeps the last known entry until the next scan. Only a
+        // confirmed positive result can authorize an upgrade.
+        internal static bool? Eligible(BuildingActor building, PlanetActor planet)
+        {
+            if (building == null || planet == null || building.Planet != planet || building.IsRemoved ||
+                building.isExileBuilding || !building.IsFinished || building.UpgradeStorage != null)
+                return false;
+
+            // IsDestroyed calls IsAlive, which reads Health.Value even during teardown.
+            if (building.Health == null || !building.Config || building.Config.StatsSheetsPerLvl == null)
+                return null;
+
+            return !building.IsDestroyed && building.GetBuildingType() != BuildingConfig.Data.Type.EvolutionTower &&
+                building.IsBuildingReadyForUpgrade();
+        }
     }
 
     internal sealed class UpgradeIndex : IDisposable
@@ -72,8 +83,8 @@ namespace UniversumMods.BuildingUpgrades
 
         void BuildingChanged(BuildingActor building)
         {
-            // Events may fire before registration or removal finishes.
-            if (building?.Planet == Planet) pending.Add(building);
+            // Completing a building also destroys its temporary construction site.
+            if (building?.Planet == Planet && !(building is ConstructionSiteActor)) pending.Add(building);
         }
 
         void ResearchChanged(Perk perk)
@@ -90,8 +101,7 @@ namespace UniversumMods.BuildingUpgrades
                 present.Clear();
                 foreach (var building in Planet.SettlementController.Buildings)
                 {
-                    if (!UpgradeEntry.Eligible(building, Planet) || !present.Add(building)) continue;
-                    Include(building);
+                    if (building != null && present.Add(building)) RefreshBuilding(building);
                 }
                 removed.Clear();
                 foreach (var building in entries.Keys)
@@ -103,8 +113,7 @@ namespace UniversumMods.BuildingUpgrades
             {
                 foreach (var building in pending)
                 {
-                    if (UpgradeEntry.Eligible(building, Planet) && Planet.SettlementController.Buildings.Contains(building))
-                        Include(building);
+                    if (Planet.SettlementController.Buildings.Contains(building)) RefreshBuilding(building);
                     else Remove(building);
                 }
             }
@@ -117,15 +126,20 @@ namespace UniversumMods.BuildingUpgrades
             changed = false;
         }
 
-        void Include(BuildingActor building)
+        void RefreshBuilding(BuildingActor building)
         {
-            if (entries.TryGetValue(building, out var old))
+            bool? eligible = UpgradeEntry.Eligible(building, Planet);
+            if (!eligible.HasValue) return;
+            if (!eligible.Value)
             {
-                if (!rescanCosts && old.Level == building.Level) return;
                 Remove(building);
+                return;
             }
+            bool replacing = entries.TryGetValue(building, out var old);
+            if (replacing && !rescanCosts && old.Level == building.Level) return;
             var entry = new UpgradeEntry(building);
-            entries.Add(building, entry);
+            if (replacing) AdjustTotals(old, -1);
+            entries[building] = entry;
             AdjustTotals(entry, 1);
             changed = true;
         }
@@ -160,8 +174,8 @@ namespace UniversumMods.BuildingUpgrades
         internal bool Current(UpgradeEntry entry) =>
             entry != null && entries.TryGetValue(entry.Building, out var active) &&
             active.Level == entry.Level && entry.Building.Level == entry.Level &&
-            UpgradeEntry.Eligible(entry.Building, Planet) &&
-            Planet.SettlementController.Buildings.Contains(entry.Building);
+            Planet.SettlementController.Buildings.Contains(entry.Building) &&
+            UpgradeEntry.Eligible(entry.Building, Planet) == true;
 
         public void Dispose()
         {

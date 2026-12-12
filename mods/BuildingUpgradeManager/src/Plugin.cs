@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace UniversumMods.BuildingUpgrades
 {
-    [BepInPlugin("io.github.yousoudev.buildingupgrades", "Building Upgrade Manager", "1.0.0")]
+    [BepInPlugin("io.github.yousoudev.buildingupgrades", "Building Upgrade Manager", "1.0.1")]
     public sealed class Plugin : BaseUnityPlugin
     {
         UpgradeIndex index;
@@ -21,7 +21,7 @@ namespace UniversumMods.BuildingUpgrades
         float nextBinding;
         string status = "";
 
-        void Awake() => Logger.LogInfo("Building Upgrade Manager 1.0.0 loaded.");
+        void Awake() => Logger.LogInfo($"Building Upgrade Manager {Info.Metadata.Version} loaded.");
 
         void Update()
         {
